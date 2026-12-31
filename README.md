@@ -105,6 +105,67 @@ of possible color codes.
 Set `EASY_MOTION_SMART_CASE=true` to enable smart case matching for *forward* and *till* motions (`f`, `F`, `t`, `T` and
 `s`). In this mode, the motion argument `a` matches both `a` and `A` but `A` only matches `A`.
 
+```zsh
+export EASY_MOTION_SMART_CASE=true
+```
+
+### Zsh Configuration Notes
+
+#### `zsh-vi-mode`
+
+If you use `zsh-vi-mode`, bindings applied before it initializes will be overwritten. Set `ZVM_INIT_MODE=sourcing` and
+register your easy-motion bindings in `zvm_after_init_commands`:
+
+```zsh
+ZVM_INIT_MODE=sourcing
+zvm_after_init_commands=(
+  'bindkey -M vicmd " " _vi-easy-motion-wrapped'
+  'bindkey -M vicmd "f" _vi-easy-motion-f'
+)
+```
+
+#### `zsh-syntax-highlighting` (zsh 5.9+)
+
+On zsh 5.9+, `zsh-syntax-highlighting` attaches `_zsh_highlight__zle-line-pre-redraw` to `zle-line-pre-redraw`, which
+overwrites `region_highlight` on every `zle -R` redraw and erases easy-motion's candidate highlights. Wrap
+`vi-easy-motion` to temporarily remove that hook while it runs:
+
+```zsh
+function _vi-easy-motion-wrapped() {
+  if (( ${+functions[add-zle-hook-widget]} )); then
+    add-zle-hook-widget -d zle-line-pre-redraw _zsh_highlight__zle-line-pre-redraw 2>/dev/null
+  fi
+
+  zle vi-easy-motion
+
+  if (( ${+functions[add-zle-hook-widget]} )); then
+    add-zle-hook-widget zle-line-pre-redraw _zsh_highlight__zle-line-pre-redraw 2>/dev/null
+  fi
+}
+zle -N _vi-easy-motion-wrapped
+```
+
+#### Binding a Key Directly to a Motion (e.g. `f` as Bidirectional Jump)
+
+Use `EASY_MOTION_INITIAL_MOTION` (scoped with `local -x` so it does not leak into your shell environment) to trigger a
+specific motion immediately without pressing a separate prefix key:
+
+```zsh
+function _vi-easy-motion-f() {
+  local -x EASY_MOTION_INITIAL_MOTION=s  # s = bidirectional (f + F); use f for forward-only
+  zle _vi-easy-motion-wrapped
+}
+zle -N _vi-easy-motion-f
+```
+
+Note:
+- `f` only searches **after** the cursor; use `s` to search both before and after.
+- When there is `0` match, easy-motion exits silently; when there is only `1` match, it jumps directly without showing
+  candidate letters.
+- Check `bindkey -M vicmd f` if another plugin (such as `zce.zsh`) overrides the key binding.
+- `easy_motion.plugin.zsh` runs `easy_motion.py` with `2>/dev/null`, so errors (e.g., `EASY_MOTION_TARGET_KEYS` having
+  fewer than 2 characters or a broken `python` binary) are suppressed silently.
+
 ## Other plugins
 
 If you like this plugin and use tmux, please also try my tmux easy-motion port:
