@@ -171,3 +171,21 @@ zle -N vi-down-case
 zle -N vi-oper-swap-case
 zle -N vi-up-case
 zle -N vi-yank
+
+# Let zsh-autosuggestions include the visible suggestion in BUFFER during
+# the motion and accept only the text through the selected character.
+function _easy-motion-register-autosuggestions () {
+    add-zsh-hook -d precmd _easy-motion-register-autosuggestions
+    if (( ${+ZSH_AUTOSUGGEST_PARTIAL_ACCEPT_WIDGETS} )) &&
+       (( ! ${ZSH_AUTOSUGGEST_PARTIAL_ACCEPT_WIDGETS[(I)vi-easy-motion]} )); then
+        ZSH_AUTOSUGGEST_PARTIAL_ACCEPT_WIDGETS+=(vi-easy-motion)
+    fi
+}
+
+autoload -Uz add-zsh-hook
+if (( ${+ZSH_AUTOSUGGEST_PARTIAL_ACCEPT_WIDGETS} )); then
+    _easy-motion-register-autosuggestions
+else
+    # If autosuggestions loads later, let it define its defaults first.
+    add-zsh-hook precmd _easy-motion-register-autosuggestions
+fi

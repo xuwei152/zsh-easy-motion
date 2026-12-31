@@ -111,6 +111,16 @@ export EASY_MOTION_SMART_CASE=true
 
 ### Zsh Configuration Notes
 
+#### `zsh-autosuggestions`
+
+Load both plugins before the first prompt, in either order. Easy Motion registers `vi-easy-motion` in
+`ZSH_AUTOSUGGEST_PARTIAL_ACCEPT_WIDGETS` so visible suggestions are searchable in vi command mode.
+
+For example, with the direct `f` binding below, type `echo` and suppose the suggestion is ` beta end`. Press
+`Esc`, then `fa` to jump to the `a` in `beta`. The command becomes `echo beta` and ` end` remains a suggestion.
+If several characters match, select a highlighted letter. Pressing `Esc` at that point or jumping within the
+text you already typed leaves the suggestion untouched.
+
 #### `zsh-vi-mode`
 
 If you use `zsh-vi-mode`, bindings applied before it initializes will be overwritten. Set `ZVM_INIT_MODE=sourcing` and
