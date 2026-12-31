@@ -377,6 +377,24 @@ def handle_user_input(cursor_position, is_in_viopp, target_keys, text, smart_cas
         # type: (List[Union[int, List[bytes]]]) -> None
         termios.tcsetattr(fd, termios.TCSADRAIN, old_term_settings)
 
+    input_bytes = []  # type: List[bytes]
+    initial_motion = os.environ.get("EASY_MOTION_INITIAL_MOTION", "")
+    if initial_motion:
+        encoded_motion = initial_motion.encode("ascii")
+        input_bytes.extend(encoded_motion[i : i + 1] for i in range(len(encoded_motion)))
+
+    def read_key():
+        # type: () -> str
+        if not input_bytes:
+            chunk = os.read(fd, 80)
+            input_bytes.extend(chunk[i : i + 1] for i in range(len(chunk)))
+        if not input_bytes:
+            return ""
+        key = input_bytes.pop(0)
+        if key == b"\x1b":
+            del input_bytes[:]
+        return key.decode("ascii")
+
     old_term_settings = setup_terminal()
 
     read_state = ReadState.MOTION
@@ -387,7 +405,9 @@ def handle_user_input(cursor_position, is_in_viopp, target_keys, text, smart_cas
     try:
         while True:
             if read_state != ReadState.HIGHLIGHT:
-                next_key = os.read(fd, 80)[:1].decode("ascii")  # blocks until any amount of bytes is available
+                next_key = read_key()
+                if not next_key:
+                    break
             if read_state == ReadState.MOTION:
                 if motion is None:
                     motion = next_key
